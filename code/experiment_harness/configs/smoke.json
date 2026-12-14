@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "experiment": "small-shape-smoke-not-mixtral",
+  "model": {
+    "name": "synthetic-smoke",
+    "hidden_size": 256,
+    "intermediate_size": 512,
+    "num_experts": 8,
+    "top_k": 2,
+    "dtype": "bfloat16",
+    "activation": "silu",
+    "shared_experts": 0
+  },
+  "workload": {"global_tokens": 128, "phase": "layer", "routing": "uniform", "capacity_policy": "no_drop"},
+  "execution": {"nodes": 1, "gpus_per_node": 1, "seed": 5470, "warmup": 2, "iterations": 5, "repetitions": 1, "mode": "check"}
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "experiment": "baseline",
+  "model": {
+    "name": "mixtral-8x7b",
+    "hidden_size": 4096,
+    "intermediate_size": 14336,
+    "num_experts": 8,
+    "top_k": 2,
+    "dtype": "bfloat16",
+    "activation": "silu",
+    "shared_experts": 0
+  },
+  "workload": {
+    "global_tokens": 1024,
+    "phase": "layer",
+    "routing": "uniform",
+    "capacity_policy": "no_drop"
+  },
+  "execution": {
+    "nodes": 1,
+    "gpus_per_node": 1,
+    "seed": 5470,
+    "warmup": 10,
+    "iterations": 30,
+    "repetitions": 3,
+    "mode": "benchmark"
+  }
+}
