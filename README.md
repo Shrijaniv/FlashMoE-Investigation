@@ -48,12 +48,18 @@ The main benchmark, baseline and analysis code in `code/` can be browsed directl
 - **Mixtral-8×7B:** the [E1–E5 sweep report](code/experiments/mixtral-8x7b/report_mixtral-8x7b.md) and the detailed [early experiment report](code/experiments/mixtral-8x7b/report_mixtral-7B.md). The [run notes](code/notes/mixtral-experiment-process.md) record the method and corrections behind it.
 - **[Mixtral-8×22B report](code/experiments/mixtral-8x22b/report_mixtral-8x22b.md)** (50 repeats).
 - **[Qwen3-30B report](code/experiments/qwen3-30b/REPORT_qwen_30b_a3b.md)** (50 repeats).
-- **Code:** [FlashMoE](code/FlashMoE/README.md) has the CUDA implementation and Python bindings (with our patches), plus our scripts:
-  - `moe_harness.py`: one FlashMoE configuration, with timing, memory, traces and checks
-  - `moe_baseline.py`: the non-fused baseline
-  - `run_model.sh`: E1–E5 for any model
-  - `run_tile_sweep.sh`: adaptive tiles
-  - `moe_*.py`: analysis and charts
+- **Code:** [code/FlashMoE](code/FlashMoE/README.md) holds the CUDA implementation and Python bindings (`csrc/`, `flashmoe/`, with our patches) and our code, sorted by role:
+
+  | Folder | Contents |
+  |---|---|
+  | [bench/](code/FlashMoE/bench) | Runners: `moe_harness.py` (one FlashMoE configuration: timing, memory, traces, checks), `moe_baseline.py` (non-fused baseline), `prebuild_kernels.py`, `nvshmem_init_test.py` |
+  | [postprocess/](code/FlashMoE/postprocess) | Turn traces and runs into summaries: `moe_timeline.py`, `moe_buffers.py`, `moe_results.py`, `moe_repeats_summary.py`, `moe_allocator_sim.py` |
+  | [plots/](code/FlashMoE/plots) | Chart generators: per-trace (`moe_plot.py`, `moe_plot_flow.py`), per-model (`moe_plot_model.py`), cross-model (`moe_plot_padding.py`, `moe_plot_tiles.py`), early Mixtral-8×7B report (`moe_plot_e1.py`, `moe_plot_summary.py`, `moe_plot_baseline.py`) |
+  | [scripts/](code/FlashMoE/scripts) | Launchers: `run_model.sh` (E1–E5 for any model), `run_tile_sweep.sh` and `prebuild_tile_sweep.sh` (adaptive tiles), `run_e4_1gpn.sh` and `run_e4_diag.sh` (multi-node) |
+  | [scripts/legacy/](code/FlashMoE/scripts/legacy) | The older launchers that produced the early Mixtral results |
+  | `results/`, `traces/` | Result CSVs and two example traces |
+
+  Run everything from `code/FlashMoE`. Each script finds the folder itself, so `import flashmoe` loads the patched package.
 - **[Experiment harness](code/experiment_harness/README.md):** an independent, configuration-driven harness with cluster launch, native instrumentation, trace conversion and CPU tests.
 - **Notes:**
   - [Setup and running](code/notes/FLASHMOE_SETUP.md): environment, build, every launcher, gotchas
@@ -66,11 +72,11 @@ The main benchmark, baseline and analysis code in `code/` can be browsed directl
 # once: a CUDA 13 conda env (see notes/FLASHMOE_SETUP.md)
 cd code/FlashMoE
 GPU='salloc -N 1 --gpus=4 -C gpu&hbm40g -A <account> -q interactive -t 01:30:00 srun -N 1 -n 1 --gpus-per-node=4'
-$GPU ./run_model.sh qwen3-30b check      # correctness first
-$GPU ./run_model.sh qwen3-30b E1         # also E2, E3, E5; REPEATS=N for distributions
-./run_model.sh qwen3-30b plots           # login node: charts into experiments/qwen3-30b/charts
-./prebuild_tile_sweep.sh qwen3-30b && $GPU ./run_tile_sweep.sh qwen3-30b   # adaptive tiles
-python moe_plot_padding.py && python moe_plot_tiles.py                      # cross-model charts
+$GPU scripts/run_model.sh qwen3-30b check      # correctness first
+$GPU scripts/run_model.sh qwen3-30b E1         # also E2, E3, E5; REPEATS=N for distributions
+scripts/run_model.sh qwen3-30b plots           # login node: charts into experiments/qwen3-30b/charts
+scripts/prebuild_tile_sweep.sh qwen3-30b && $GPU scripts/run_tile_sweep.sh qwen3-30b   # adaptive tiles
+python plots/moe_plot_padding.py && python plots/moe_plot_tiles.py                      # cross-model charts
 ```
 
 NVSHMEM 3.4.5 (CUDA 13) and MathDx 26.10 are not included. Set `NVS` and `MATHDX_ROOT` before you `source flashmoe-env.sh`.

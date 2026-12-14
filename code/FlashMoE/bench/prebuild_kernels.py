@@ -9,6 +9,9 @@ GPU run finds the cached .so (the cache key is the exact source). No GPU or NVSH
 
 Assumes the single-node setup (topology NVLINK_ONLY, sm_80), like every run in this project.
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import argparse
 import math
 import time

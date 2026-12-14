@@ -305,7 +305,7 @@ For scale, each GPU holds 672 MiB of weights per layer, so these buffers are mod
 
 ### FlashMoE compared with a normal MoE
 
-`FlashMoE/moe_baseline.py` runs the same single layer from separate steps: NCCL all-to-all, cuBLAS expert GEMMs, NCCL all-to-all back, then a weighted sum. It uses the same shapes, token generator, router weights code, capacity limit and node type. The whole Mixtral model wasn't used, because attention and other layers would be mixed into the timing.
+`FlashMoE/bench/moe_baseline.py` runs the same single layer from separate steps: NCCL all-to-all, cuBLAS expert GEMMs, NCCL all-to-all back, then a weighted sum. It uses the same shapes, token generator, router weights code, capacity limit and node type. The whole Mixtral model wasn't used, because attention and other layers would be mixed into the timing.
 
 ![FlashMoE vs. baseline](report_mixtral-7B_files/charts/baseline_comparison.png)
 
@@ -527,25 +527,25 @@ From the FlashMoE clone, on a 40 GB GPU node:
 salloc --nodes 1 --qos interactive --time 01:30:00 --constraint "gpu&hbm40g" --gpus 4 --account m4999
 module load conda
 conda activate flashmoe
-source /global/cfs/cdirs/m4999/team12/flashmoe-env.sh
-./run_mixtral_sweep.sh E2     # or E1, E3, E5: traces, then timed runs
+source code/flashmoe-env.sh
+scripts/legacy/run_mixtral_sweep.sh E2     # or E1, E3, E5: traces, then timed runs
 ```
 
 Then, without a GPU, from a folder holding `traces/` and `results/` (`report_mixtral-7B_files/` is set up this way) and with `PYTHONPATH` set to the `FlashMoE` folder. Use the scripts in `FlashMoE` (they include the averaging fix):
 
 ```bash
-python $F/moe_results.py mixtral-8x7b  # in the flashmoe env
-python $F/moe_buffers.py mixtral-8x7b  # all buffers and capacity padding
+python $F/postprocess/moe_results.py mixtral-8x7b  # in the flashmoe env
+python $F/postprocess/moe_buffers.py mixtral-8x7b  # all buffers and capacity padding
 module load python                     # matplotlib
-python $F/moe_plot.py traces/<trace folder>
-python $F/moe_plot_flow.py traces/<trace folder>
-python $F/moe_plot_e1.py
-python $F/moe_plot_summary.py
+python $F/plots/moe_plot.py traces/<trace folder>
+python $F/plots/moe_plot_flow.py traces/<trace folder>
+python $F/plots/moe_plot_e1.py
+python $F/plots/moe_plot_summary.py
 python moe_utilization.py              # block use, idle time, padding, FLOP rate
-python $F/moe_plot_baseline.py         # FlashMoE vs. baseline chart
+python $F/plots/moe_plot_baseline.py         # FlashMoE vs. baseline chart
 ```
 
-The baseline runs on a 40 GB GPU node with `./run_baseline.sh` from `FlashMoE/`.
+The baseline runs on a 40 GB GPU node with `scripts/legacy/run_baseline.sh` from `FlashMoE/`.
 
 **Data:**
 

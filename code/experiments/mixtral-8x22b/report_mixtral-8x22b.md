@@ -26,8 +26,8 @@ Each experiment runs on its own, one at a time. Check, E1 and E2 ran with `run_m
 ```bash
 cd code/FlashMoE
 FLASHMOE_ENV=<env> salloc -N 1 --gpus=4 -C "gpu&hbm40g" -A m4999 -q interactive -t 01:30:00 \
-  srun -N 1 -n 1 --gpus-per-node=4 ./run_model.sh mixtral-8x22b E3
-./run_model.sh mixtral-8x22b plots   # login node, after the GPU run
+  srun -N 1 -n 1 --gpus-per-node=4 scripts/run_model.sh mixtral-8x22b E3
+scripts/run_model.sh mixtral-8x22b plots   # login node, after the GPU run
 ```
 
 ## Charts
@@ -46,7 +46,7 @@ FLASHMOE_ENV=<env> salloc -N 1 --gpus=4 -C "gpu&hbm40g" -A m4999 -q interactive 
 | E3 | `report_mixtral-8x22b_files/charts/routing.png` | Dropped tokens and runtime by routing level and capacity |
 | All | `report_mixtral-8x22b_files/charts/mixtral-8x22b_<configuration>__*.png` | Per-trace charts for all 11 configurations: live memory (stacked and per buffer), token flow, tile timeline, small buffers |
 
-All summary charts come from `FlashMoE/moe_plot_model.py`.
+All summary charts come from `FlashMoE/plots/moe_plot_model.py`.
 
 ## Setup
 
@@ -196,7 +196,7 @@ Times and drops are medians of 50 runs; live memory comes from one trace per k (
 
 ## Repeats: how much do the numbers vary?
 
-**The base configuration ran 50 times** (S=1024, k=2, uniform routing, default capacity), each repeat with its own random tokens and routing. FlashMoE timing, traces and the baseline each got 50 repeats, all in about 5 minutes on one node (`REPEATS=50 TRACE_REPEATS=50 ./run_model.sh mixtral-8x22b E1`).
+**The base configuration ran 50 times** (S=1024, k=2, uniform routing, default capacity), each repeat with its own random tokens and routing. FlashMoE timing, traces and the baseline each got 50 repeats, all in about 5 minutes on one node (`REPEATS=50 TRACE_REPEATS=50 scripts/run_model.sh mixtral-8x22b E1`).
 
 | Metric | Median | p5 to p95 | Spread around the median |
 |---|---|---|---|

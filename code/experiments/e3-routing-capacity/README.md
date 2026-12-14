@@ -10,4 +10,4 @@ Compares uniform, mild, and heavy routing imbalance under default and no-drop ca
 - [E3 mild no drop](../five-model-comparison/scenarios/E3_mild_no_drop.png)
 - [E3 uniform no drop](../five-model-comparison/scenarios/E3_uniform_no_drop.png)
 
-[Benchmark driver](../../FlashMoE/moe_harness.py) · [Baseline driver](../../FlashMoE/moe_baseline.py) · [Model sweep launcher](../../FlashMoE/run_model.sh)
+[Benchmark driver](../../FlashMoE/bench/moe_harness.py) · [Baseline driver](../../FlashMoE/bench/moe_baseline.py) · [Model sweep launcher](../../FlashMoE/scripts/run_model.sh)

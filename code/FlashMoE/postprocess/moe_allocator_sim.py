@@ -25,6 +25,9 @@ Expert loads come from expert_totals in the timed CSVs, which count tokens befor
 
 Writes results/<model>_allocator_memory.csv and results/<model>_allocator_drops.csv.
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import argparse
 import csv
 import glob

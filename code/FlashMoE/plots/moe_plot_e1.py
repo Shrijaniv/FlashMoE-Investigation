@@ -8,6 +8,9 @@ Reads the base Mixtral-8x7B trace and writes results/E1_mixtral-8x7b.png. Each b
 that buffer's allocation. The send regions aren't tracked by the trace, so they're drawn as reserved.
 Small bookkeeping and scheduler buffers aren't included.
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import csv
 from pathlib import Path
 

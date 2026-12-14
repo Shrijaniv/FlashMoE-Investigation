@@ -86,7 +86,7 @@ A successful run ends with `Rank, error(%)` and `0.0000%` for every rank.
 
 ## 3. Run the experiments for any model
 
-One script runs everything for one model, one experiment per call: `FlashMoE/run_model.sh`. It records traces, does timed runs, runs the non-fused baseline on the same configurations, and writes the summaries. Every output file carries the model's name, so runs for different models never overwrite each other.
+One script runs everything for one model, one experiment per call: `FlashMoE/scripts/run_model.sh`. It records traces, does timed runs, runs the non-fused baseline on the same configurations, and writes the summaries. Every output file carries the model's name, so runs for different models never overwrite each other.
 
 **Steps for a model** (from a login node; each GPU step is its own allocation, one at a time):
 
@@ -95,12 +95,12 @@ cd FlashMoE
 GPU='salloc -N 1 --gpus=4 -C gpu&hbm40g -A m4999 -q interactive -t 01:30:00 srun -N 1 -n 1 --gpus-per-node=4'
 export FLASHMOE_ENV=<your conda env>
 
-$GPU ./run_model.sh qwen3-30b check   # correctness first; stop if it fails
-$GPU ./run_model.sh qwen3-30b E1      # base configuration
-$GPU ./run_model.sh qwen3-30b E2      # S = 512, 1024, 2048, 4096
-$GPU ./run_model.sh qwen3-30b E3      # routing uniform/mild/heavy x capacity default/nodrop
-$GPU ./run_model.sh qwen3-30b E5      # k = half, model's own, double
-./run_model.sh qwen3-30b plots        # login node, no GPU: charts
+$GPU scripts/run_model.sh qwen3-30b check   # correctness first; stop if it fails
+$GPU scripts/run_model.sh qwen3-30b E1      # base configuration
+$GPU scripts/run_model.sh qwen3-30b E2      # S = 512, 1024, 2048, 4096
+$GPU scripts/run_model.sh qwen3-30b E3      # routing uniform/mild/heavy x capacity default/nodrop
+$GPU scripts/run_model.sh qwen3-30b E5      # k = half, model's own, double
+scripts/run_model.sh qwen3-30b plots        # login node, no GPU: charts
 ```
 
 The `srun` part matters: under `salloc`, a command without `srun` runs on the **login node**, which has one GPU. The script refuses to start if it sees fewer than 4 GPUs.
@@ -113,7 +113,7 @@ The `srun` part matters: under `salloc`, a command without `srun` runs on the **
 
 Current entries: `mixtral-8x7b`, `mixtral-8x22b`, `qwen3-30b`, `qwen3-235b`, `moonlight-16b`. FlashMoE has no shared experts, so Moonlight runs its routed experts only.
 
-**Settings** (environment variables before `./run_model.sh`):
+**Settings** (environment variables before `scripts/run_model.sh`):
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -124,7 +124,7 @@ Current entries: `mixtral-8x7b`, `mixtral-8x22b`, `qwen3-30b`, `qwen3-235b`, `mo
 | `TRACES=0` | 1 | Skip traces |
 | `GPUS=4` | 4 | GPUs per node |
 
-Example: `REPEATS=50 TRACE_REPEATS=50 ./run_model.sh mixtral-8x22b E1` (inside the `$GPU` launch above).
+Example: `REPEATS=50 TRACE_REPEATS=50 scripts/run_model.sh mixtral-8x22b E1` (inside the `$GPU` launch above).
 
 **Repeats** give a distribution instead of one number: mean, median, p5 and p95 of runtime, dropped tokens, imbalance and live memory. One run takes about a minute to start, then each FlashMoE repeat takes about one or two seconds at S=1024, so 50 repeats add only a few minutes. All repeats share one node and process, so they don't show differences between nodes; for that, run the same configuration as separate jobs. Single runs (`REPEATS=1`) write exactly the same files and columns as before.
 
@@ -145,12 +145,12 @@ Example: `REPEATS=50 TRACE_REPEATS=50 ./run_model.sh mixtral-8x22b E1` (inside t
 
 | Script | Does |
 |---|---|
-| `moe_harness.py` | One FlashMoE configuration: timing, `--trace DIR`, `--check`, `--repeats N`, `--timing-iters N`, `--dry-run` (sizes, no GPU) |
-| `moe_baseline.py` | The non-fused baseline for one configuration: `--check`, `--repeats N` |
-| `moe_timeline.py`, `moe_results.py`, `moe_buffers.py` | Live memory over time and per-buffer summaries from traces |
-| `moe_repeats_summary.py <m>` | Distributions over repeats |
-| `moe_plot_model.py <m>` | Summary charts for any model (needs `module load python` for matplotlib) |
-| `moe_plot.py`, `moe_plot_flow.py <trace folder>` | Per-trace charts: live memory, token flow, tile timeline, small buffers |
+| `bench/moe_harness.py` | One FlashMoE configuration: timing, `--trace DIR`, `--check`, `--repeats N`, `--timing-iters N`, `--dry-run` (sizes, no GPU) |
+| `bench/moe_baseline.py` | The non-fused baseline for one configuration: `--check`, `--repeats N` |
+| `postprocess/moe_timeline.py`, `postprocess/moe_results.py`, `postprocess/moe_buffers.py` | Live memory over time and per-buffer summaries from traces |
+| `postprocess/moe_repeats_summary.py <m>` | Distributions over repeats |
+| `plots/moe_plot_model.py <m>` | Summary charts for any model (needs `module load python` for matplotlib) |
+| `plots/moe_plot.py`, `plots/moe_plot_flow.py <trace folder>` | Per-trace charts: live memory, token flow, tile timeline, small buffers |
 
 **Known limits:**
 - `moe_buffers.py` stops for E > 8 (its router sizes aren't worked out) and for tile shapes it has no thread count for. The other steps still run; check its output for `FAILED`.
@@ -167,11 +167,11 @@ expert slot (EC rows). `run_tile_sweep.sh` runs a model over a list of tiles and
 ```bash
 cd FlashMoE
 # 1. Build the kernels on the login node first (each takes 3-4 min; GPU time is too short for it)
-./prebuild_tile_sweep.sh qwen3-30b            # or pick: JOBS="64:1024:8 32:1024:4" (tile:S:k)
+scripts/prebuild_tile_sweep.sh qwen3-30b            # or pick: JOBS="64:1024:8 32:1024:4" (tile:S:k)
 # 2. Time them (inside the $GPU launch above)
-TILES="default 64 32" CONFIGS="base half 512 double" REPEATS=5 $GPU ./run_tile_sweep.sh qwen3-30b
+TILES="default 64 32" CONFIGS="base half 512 double" REPEATS=5 $GPU scripts/run_tile_sweep.sh qwen3-30b
 # 3. Charts (login node)
-python moe_plot_tiles.py
+python plots/moe_plot_tiles.py
 ```
 
 Output: `results/tile_<m>.csv` (results for this study: [adaptive-tiles](../experiments/adaptive-tiles/README.md)) (one row per GPU, with a `tile` column) and `results/tile_check_<m>_bm*.csv`.
@@ -181,8 +181,8 @@ The sweep removes `.build.lock` files older than 30 minutes before it starts (se
 
 ```bash
 cd FlashMoE
-python moe_plot_padding.py     # padded_tiles_A..D, from experiments/five-model-comparison/scenario_data.csv
-python moe_plot_tiles.py       # tiles_A_floor, tiles_B_ratio, why_C_limits
+python plots/moe_plot_padding.py     # padded_tiles_A..D, from experiments/five-model-comparison/scenario_data.csv
+python plots/moe_plot_tiles.py       # tiles_A_floor, tiles_B_ratio, why_C_limits
 cd .. && python analysis/plot_scenarios.py --scenario-csv experiments/five-model-comparison/scenario_data.csv --out comparison-redrawn
 ```
 
@@ -194,8 +194,7 @@ The first two write to `experiments/five-model-comparison/results_all_models_fil
 
 - **Killed builds leave a `.build.lock`** in the kernel cache, and later runs of that shape wait on it
   until they time out. Delete the lock (and the half-built folder) by hand, or let `run_tile_sweep.sh` do it.
-- **Run from inside `FlashMoE/`.** Python then imports the patched `flashmoe/` folder
-  instead of the unpatched pip copy.
+- **Use the scripts in place.** Each Python script puts `FlashMoE/` (the patched `flashmoe/`), `bench/`, `postprocess/` and `plots/` on its import path, and each launcher `cd`s to `FlashMoE/`. If you copy a script elsewhere, Python imports the unpatched pip `flashmoe` instead.
 - **Don't use `srun --gpus-per-task=1 --gpu-bind=closest`.** Each rank then sees only one GPU, and
   NVSHMEM fails with `Peer GPU 0 is not accessible`. Use torchrun, or plain
   `srun -n 4 python3 quickstart.py` inside a 4-GPU allocation.

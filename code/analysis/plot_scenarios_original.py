@@ -21,7 +21,7 @@ parser.add_argument("--out", type=Path, default=Path.cwd() / "comparison-current
 parser.add_argument("--qwen235-results", type=Path, help="Override Qwen3-235B results directory")
 args = parser.parse_args()
 team, out = args.team_root.resolve(), args.out.resolve()
-sys.path.insert(0, str(team / "FlashMoE"))
+sys.path.insert(0, str(team / "FlashMoE/postprocess"))
 import moe_timeline as timeline
 team_results = team / "FlashMoE/results"
 moon_results = team / "moonlight-results/routed-only"

@@ -8,6 +8,9 @@ Reads results/E2, E3, E5 and results/baseline_mixtral-8x7b.csv, and writes resul
 Default-capacity baselines use CUDA-graph time, as FlashMoE does. No-drop baselines can't be captured,
 so they use eager time.
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import csv
 
 import matplotlib

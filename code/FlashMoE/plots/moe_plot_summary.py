@@ -12,6 +12,9 @@ Run moe_results.py first. Writes three charts to results/:
 Runtimes come from the timed runs (results/E*_mixtral-8x7b.csv). Live memory comes from the traces,
 which are separate runs with different seeds. Every value is averaged over the 4 GPUs.
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import csv
 from pathlib import Path
 

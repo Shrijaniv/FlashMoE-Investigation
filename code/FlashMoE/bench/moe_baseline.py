@@ -21,6 +21,9 @@ flashmoe.forward alone. router_ms is reported separately.
 With nlx experts per GPU, the expert stage is nlx plain cuBLAS GEMM pairs. At E=8 on 4 GPUs that's two
 large GEMMs, so a grouped GEMM kernel has little to add. gemm_tflops shows how strong this stage is alone.
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import argparse
 import math
 import os

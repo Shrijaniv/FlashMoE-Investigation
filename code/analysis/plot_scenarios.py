@@ -179,7 +179,7 @@ if args.scenario_csv:
     if source != destination:
         shutil.copyfile(source, destination)
 else:
-    sys.path.insert(0, str(team / "FlashMoE"))
+    sys.path.insert(0, str(team / "FlashMoE/postprocess"))
     import moe_timeline as timeline
 
     load_mixtral7()

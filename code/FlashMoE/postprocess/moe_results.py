@@ -7,6 +7,9 @@ Each trace's bytes are also compared with the harness's separate calculation fro
 the same run in results/harness.csv or results/traces_<model>.csv. bytes_match is True, False or blank
 if no matching row exists.
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import csv
 import glob
 import sys

@@ -15,6 +15,9 @@ Timed results come from results/<EXP>_<model>_rep.csv when repeats exist, else r
 A point or bar is the median over runs; a whisker spans p5 to p95 with 5 or more runs, min to max with
 2 to 4, and is absent with 1. Every run's value is first averaged over its GPUs.
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import csv
 import glob
 import sys

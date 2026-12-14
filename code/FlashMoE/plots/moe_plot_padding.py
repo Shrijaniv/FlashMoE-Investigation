@@ -14,6 +14,9 @@ Writes:
 Rows per slot use uniform routing: min(EC, S*k/E). Heavy-skew rows are left out of chart C, because skew piles tiles
 onto one GPU and the uniform estimate doesn't hold there.
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import csv
 import math
 import sys
@@ -253,7 +256,7 @@ def chart_d(data, out):
 
 
 def main():
-    here = Path(__file__).resolve().parent
+    here = Path(__file__).resolve().parents[1]
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else here.parent / "experiments/five-model-comparison/scenario_data.csv"
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else here.parent / "experiments/five-model-comparison/results_all_models_files/charts"
     out.mkdir(parents=True, exist_ok=True)

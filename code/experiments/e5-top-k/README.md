@@ -7,4 +7,4 @@ At 1,024 tokens per GPU, varies routed experts per token to half, native, and do
 - [E5 double top k](../five-model-comparison/scenarios/E5_double_top_k.png)
 - [E5 half top k](../five-model-comparison/scenarios/E5_half_top_k.png)
 
-[Benchmark driver](../../FlashMoE/moe_harness.py) · [Baseline driver](../../FlashMoE/moe_baseline.py) · [Model sweep launcher](../../FlashMoE/run_model.sh)
+[Benchmark driver](../../FlashMoE/bench/moe_harness.py) · [Baseline driver](../../FlashMoE/bench/moe_baseline.py) · [Model sweep launcher](../../FlashMoE/scripts/run_model.sh)

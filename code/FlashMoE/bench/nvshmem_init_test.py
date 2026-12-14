@@ -5,6 +5,9 @@
 Rank 0 makes the unique id and mpi4py broadcasts it, the same way flashmoe/cb.py does without torch.
 Prints one line per rank if init and finalize both work.
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import socket
 
 import cuda.core as cuda

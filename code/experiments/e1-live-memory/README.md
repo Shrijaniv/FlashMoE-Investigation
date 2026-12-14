@@ -6,4 +6,4 @@ Uses 1,024 tokens per GPU with native top-k and uniform routing. Compare peak li
 
 - [E1 base](../five-model-comparison/scenarios/E1_base.png)
 
-[Benchmark driver](../../FlashMoE/moe_harness.py) · [Baseline driver](../../FlashMoE/moe_baseline.py) · [Model sweep launcher](../../FlashMoE/run_model.sh)
+[Benchmark driver](../../FlashMoE/bench/moe_harness.py) · [Baseline driver](../../FlashMoE/bench/moe_baseline.py) · [Model sweep launcher](../../FlashMoE/scripts/run_model.sh)

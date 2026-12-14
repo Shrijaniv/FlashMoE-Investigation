@@ -57,21 +57,21 @@ E4 token settings:
 
 ## How to run
 
-The usual entry point is `FlashMoE/run_model.sh MODEL check|E1|E2|E3|E5|plots` (see [FLASHMOE_SETUP.md](FLASHMOE_SETUP.md), section 3).
+The usual entry point is `FlashMoE/scripts/run_model.sh MODEL check|E1|E2|E3|E5|plots` (see [FLASHMOE_SETUP.md](FLASHMOE_SETUP.md), section 3).
 To run one configuration by hand, inside a 4-GPU allocation:
 
 ```bash
 source flashmoe-env.sh && cd FlashMoE
-torchrun --nproc_per_node=4 moe_harness.py --model mixtral-8x7b --routing heavy --capacity nodrop
+torchrun --nproc_per_node=4 bench/moe_harness.py --model mixtral-8x7b --routing heavy --capacity nodrop
 
 # Correctness check; don't use memory numbers from this run
-torchrun --nproc_per_node=4 moe_harness.py --model mixtral-8x7b --check --no-timing
+torchrun --nproc_per_node=4 bench/moe_harness.py --model mixtral-8x7b --check --no-timing
 
 # Baseline for the same configuration
-torchrun --nproc_per_node=4 moe_baseline.py --model mixtral-8x7b --routing heavy --capacity nodrop
+torchrun --nproc_per_node=4 bench/moe_baseline.py --model mixtral-8x7b --routing heavy --capacity nodrop
 
 # Sizes only, no GPU needed
-python moe_harness.py --model qwen3-235b --capacity nodrop --dry-run
+python bench/moe_harness.py --model qwen3-235b --capacity nodrop --dry-run
 ```
 
 Model names: `mixtral-8x7b`, `mixtral-8x22b`, `qwen3-30b`, `qwen3-235b`, `moonlight-16b`.
@@ -175,12 +175,12 @@ The harness shows totals per run. To see data moving, the kernel records events 
 
 ```bash
 # From FlashMoE/: record one forward pass per GPU and rebuild live(t) for each
-torchrun --nproc_per_node=4 moe_harness.py --model mixtral-8x7b --trace traces/mixtral-8x7b_S1024_uniform_default_kmodel
-python moe_timeline.py traces/mixtral-8x7b_S1024_uniform_default_kmodel   # (run_model.sh does both for every configuration)
+torchrun --nproc_per_node=4 bench/moe_harness.py --model mixtral-8x7b --trace traces/mixtral-8x7b_S1024_uniform_default_kmodel
+python postprocess/moe_timeline.py traces/mixtral-8x7b_S1024_uniform_default_kmodel   # (run_model.sh does both for every configuration)
 
 # Chart, on a login node. matplotlib isn't in the final env
 module load python
-python moe_plot.py traces/mixtral-8x7b_S1024_uniform_default_kmodel   # writes live_memory.png there
+python plots/moe_plot.py traces/mixtral-8x7b_S1024_uniform_default_kmodel   # writes live_memory.png there
 ```
 
 `moe_timeline.py` writes a CSV next to the trace and prints peak and time-averaged use per buffer. It lists a `PROBLEM` line, and exits non-zero, if events are missing or a buffer doesn't end at 0, so don't use a trace that reports problems. If it reports lost events, raise `--trace-events`.

@@ -12,6 +12,9 @@ Writes three charts to the folder:
 The trace records tiles, not single tokens, so a tile is the finest unit shown. Every timeline panel
 uses that GPU's own clock, because GPU clocks aren't synchronized.
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import sys
 from collections import defaultdict
 from pathlib import Path

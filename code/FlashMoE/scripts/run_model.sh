@@ -1,11 +1,11 @@
 #!/bin/bash
-# Standard runner: one model, one experiment per call. Works for any model in MODELS in moe_harness.py.
-#   ./run_model.sh MODEL check|E1|E2|E3|E5|crossover|plots
+# Standard runner: one model, one experiment per call. Works for any model in MODELS in bench/moe_harness.py.
+#   scripts/run_model.sh MODEL check|E1|E2|E3|E5|crossover|plots
 #
 # Run each experiment on its own, from a login node, through srun so it lands on the GPU node:
 #   cd code/FlashMoE
 #   FLASHMOE_ENV=<your conda env> salloc -N 1 --gpus=4 -C "gpu&hbm40g" -A m4999 -q interactive -t 01:30:00 \
-#     srun -N 1 -n 1 --gpus-per-node=4 ./run_model.sh mixtral-8x22b E2
+#     srun -N 1 -n 1 --gpus-per-node=4 scripts/run_model.sh mixtral-8x22b E2
 # "plots" needs no GPU; run it on the login node after the GPU steps.
 #
 # Settings (environment variables):
@@ -33,6 +33,12 @@
 #   traces/<model>_S<S>_<routing>_<capacity>_k<k>_x<N>/repNN/  trace repeats
 #   results/<model>_timelines.csv, _buffers.csv, _padding.csv, _repeats_summary.csv  summaries
 #   ../experiments/<model>/charts/           charts, from "plots"
+# Locate code/FlashMoE (sbatch runs a copy of this script, so fall back to the submit directory) and work from there
+FM_ROOT=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+while [ "$FM_ROOT" != / ] && [ ! -f "$FM_ROOT/bench/moe_harness.py" ]; do FM_ROOT=$(dirname "$FM_ROOT"); done
+[ -f "$FM_ROOT/bench/moe_harness.py" ] || FM_ROOT=${SLURM_SUBMIT_DIR:?run this from code/FlashMoE}
+cd "$FM_ROOT" || exit 1
+export PYTHONPATH="$FM_ROOT:$FM_ROOT/bench:$FM_ROOT/postprocess:$FM_ROOT/plots${PYTHONPATH:+:$PYTHONPATH}"
 MODEL=${1:?usage: run_model.sh MODEL check|E1|E2|E3|E5|crossover|plots}
 EXP=${2:?usage: run_model.sh MODEL check|E1|E2|E3|E5|crossover|plots}
 REPEATS=${REPEATS:-1}
@@ -40,7 +46,6 @@ TRACE_REPEATS=${TRACE_REPEATS:-1}
 TRACES=${TRACES:-1}
 BASELINE=${BASELINE:-1}
 GPUS=${GPUS:-4}
-cd "$(dirname "$(readlink -f "$0")")" || exit 1
 try() { "$@" || echo "FAILED: $*"; }
 
 if [ "$EXP" = plots ]; then  # login node: NERSC's python has matplotlib, the FlashMoE env doesn't
@@ -49,27 +54,27 @@ if [ "$EXP" = plots ]; then  # login node: NERSC's python has matplotlib, the Fl
   mkdir -p "$out"
   for d in traces/${MODEL}_S*/; do
     case $d in *_x*/) continue ;; esac  # repeats are summarized, not drawn one by one
-    for npz in "$d"rank*.npz; do  # moe_plot.py reads the rank*.csv timelines that moe_timeline.py writes
-      [ -e "${npz%.npz}.csv" ] || python moe_timeline.py "$npz" > /dev/null || echo "FAILED: moe_timeline.py $npz"
+    for npz in "$d"rank*.npz; do  # plots/moe_plot.py reads the rank*.csv timelines that postprocess/moe_timeline.py writes
+      [ -e "${npz%.npz}.csv" ] || python postprocess/moe_timeline.py "$npz" > /dev/null || echo "FAILED: postprocess/moe_timeline.py $npz"
     done
-    try python moe_plot.py "$d" && try python moe_plot_flow.py "$d"
+    try python plots/moe_plot.py "$d" && try python plots/moe_plot_flow.py "$d"
     name=$(basename "$d")
     for png in "$d"*.png; do cp "$png" "$out/${name}__$(basename "$png")"; done
   done
-  try python moe_plot_model.py "$MODEL"
-  try python moe_allocator_sim.py "$MODEL"  # what other allocators would need, from the same traces and runs
+  try python plots/moe_plot_model.py "$MODEL"
+  try python postprocess/moe_allocator_sim.py "$MODEL"  # what other allocators would need, from the same traces and runs
   echo "charts -> $out"
   exit 0
 fi
 
-source "${SLURM_SUBMIT_DIR:-$(dirname "$(readlink -f "$0")")}/../flashmoe-env.sh"  # before set -u: it reads variables that may be unset
+source "$FM_ROOT/../flashmoe-env.sh"  # before set -u: it reads variables that may be unset
 # Compiled kernels go to scratch: every new shape adds a build folder, and builds in the 40 GiB home
 # quota filled it on 2026-11-22 ("Disk quota exceeded"), failing most of the crossover runs.
 export FLASHMOE_CACHE_DIR=${FLASHMOE_CACHE_DIR:-$PSCRATCH/flashmoe_kernels}
 set -u
 command -v torchrun > /dev/null || { echo "torchrun not found: set FLASHMOE_ENV to your conda env name"; exit 1; }
 python -c "import moe_harness as m, sys; sys.exit('$MODEL' not in m.MODELS)" \
-  || { echo "unknown model $MODEL: add it to MODELS in moe_harness.py"; exit 1; }
+  || { echo "unknown model $MODEL: add it to MODELS in bench/moe_harness.py"; exit 1; }
 seen=$(nvidia-smi -L 2>/dev/null | wc -l)
 [ "$seen" -ge "$GPUS" ] || { echo "needs $GPUS GPUs, sees $seen on $(hostname): launch through srun inside the allocation"; exit 1; }
 
@@ -85,8 +90,8 @@ else
   base_rep=()
 fi
 
-harness() { timeout "${RUN_TIMEOUT:-3600}" torchrun --nproc_per_node="$GPUS" moe_harness.py --model "$MODEL" "$@"; }
-baseline() { timeout "${RUN_TIMEOUT:-3600}" torchrun --nproc_per_node="$GPUS" moe_baseline.py --model "$MODEL" "$@"; }
+harness() { timeout "${RUN_TIMEOUT:-3600}" torchrun --nproc_per_node="$GPUS" bench/moe_harness.py --model "$MODEL" "$@"; }
+baseline() { timeout "${RUN_TIMEOUT:-3600}" torchrun --nproc_per_node="$GPUS" bench/moe_baseline.py --model "$MODEL" "$@"; }
 
 # configs: one line of harness arguments per configuration; "" is the base configuration
 case $EXP in
@@ -155,7 +160,7 @@ for cfg in "${configs[@]}"; do
   fi
 done
 
-# Summaries from whatever exists so far. moe_buffers.py only knows some tile shapes and E <= 8.
-[ "$TRACES" = 1 ] && { try python moe_results.py "$MODEL"; try python moe_buffers.py "$MODEL"; }
-if [ "$REPEATS" -gt 1 ] || [ "$TRACE_REPEATS" -gt 1 ]; then try python moe_repeats_summary.py "$MODEL"; fi
-echo "$MODEL $EXP finished. Charts: ./run_model.sh $MODEL plots (login node)"
+# Summaries from whatever exists so far. postprocess/moe_buffers.py only knows some tile shapes and E <= 8.
+[ "$TRACES" = 1 ] && { try python postprocess/moe_results.py "$MODEL"; try python postprocess/moe_buffers.py "$MODEL"; }
+if [ "$REPEATS" -gt 1 ] || [ "$TRACE_REPEATS" -gt 1 ]; then try python postprocess/moe_repeats_summary.py "$MODEL"; fi
+echo "$MODEL $EXP finished. Charts: scripts/run_model.sh $MODEL plots (login node)"

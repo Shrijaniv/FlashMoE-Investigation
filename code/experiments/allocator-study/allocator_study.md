@@ -98,8 +98,8 @@ Mixtral-8x22B, 51 to 153 runs per row (medians): uniform 2.15% → 1.12% → 0.7
 ```bash
 cd code/FlashMoE
 module load python
-python moe_allocator_sim.py mixtral-8x22b                                   # this folder's traces and runs
-python moe_allocator_sim.py mixtral-8x7b --charts ../experiments/allocator-study/allocator_study_files/charts
+python postprocess/moe_allocator_sim.py mixtral-8x22b                                   # this folder's traces and runs
+python postprocess/moe_allocator_sim.py mixtral-8x7b --charts ../experiments/allocator-study/allocator_study_files/charts
 ```
 
-`./run_model.sh <model> plots` also runs it for any model. Outputs: `results/<model>_allocator_memory.csv` (one row per trace, mean and busiest GPU per allocator) and `results/<model>_allocator_drops.csv` (one row per timed run). The 8x7B inputs are hd432's original runs, merged into `FlashMoE/results/` in the measurement archive; the traces it replays are in the full reproduction archive.
+`scripts/run_model.sh <model> plots` also runs it for any model. Outputs: `results/<model>_allocator_memory.csv` (one row per trace, mean and busiest GPU per allocator) and `results/<model>_allocator_drops.csv` (one row per timed run). The 8x7B inputs are hd432's original runs, merged into `FlashMoE/results/` in the measurement archive; the traces it replays are in the full reproduction archive.

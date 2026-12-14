@@ -69,11 +69,11 @@ FlashMoE gives every (source GPU, expert) pair a slot of EC rows, rounded up to 
 
 ![Qwen3-30B: halving and doubling k](results_all_models_files/charts/padded_tiles_B_qwen_k.png)
 
-More: [time against rows per slot](results_all_models_files/charts/padded_tiles_C_fit.png), [cost of padding](results_all_models_files/charts/padded_tiles_D_cost.png). Redraw with `python FlashMoE/moe_plot_padding.py`.
+More: [time against rows per slot](results_all_models_files/charts/padded_tiles_C_fit.png), [cost of padding](results_all_models_files/charts/padded_tiles_D_cost.png). Redraw with `python FlashMoE/plots/moe_plot_padding.py`.
 
 ## Adaptive tiles: matching the tile to the slot
 
-The padding explanation above is now confirmed by a direct experiment. FlashMoE picks its tile height from the tokens per GPU (128 rows for any S ≥ 128), not from how full each slot is, even though the kernel already supports 64-, 32- and 16-row tiles. A new opt-in setting, `FLASHMOE_TILE_M`, chooses the tile height instead. `auto` picks the smallest tile that holds one slot (EC), so Mixtral (EC = 256) keeps 128 rows. Unset, FlashMoE behaves exactly as before. Code and how to run it: `FlashMoE/run_tile_sweep.sh` and `FlashMoE/prebuild_tile_sweep.sh` (sv554, 2026-12-06).
+The padding explanation above is now confirmed by a direct experiment. FlashMoE picks its tile height from the tokens per GPU (128 rows for any S ≥ 128), not from how full each slot is, even though the kernel already supports 64-, 32- and 16-row tiles. A new opt-in setting, `FLASHMOE_TILE_M`, chooses the tile height instead. `auto` picks the smallest tile that holds one slot (EC), so Mixtral (EC = 256) keeps 128 rows. Unset, FlashMoE behaves exactly as before. Code and how to run it: `FlashMoE/scripts/run_tile_sweep.sh` and `FlashMoE/scripts/prebuild_tile_sweep.sh` (sv554, 2026-12-06).
 
 | Model and setting | EC | FlashMoE, 128-row tiles | FlashMoE, tile = EC | Baseline | FlashMoE ÷ baseline, before → after | Allocated per GPU |
 |---|---|---|---|---|---|---|
@@ -230,11 +230,11 @@ Moonlight looks like Qwen3-30B: a flat relay rather than a mountain, peaking at 
 - **On Mixtral, k changes the scale, not the efficiency:** about half the allocation is live at peak at every k.
 - **On the small-expert models, k changes how full the padded tiles are:** live memory grows inside a fixed allocation, and runtime stays nearly flat. Their memory waste and their speed results have the same cause, mostly empty tiles.
 - **Every model leaves much of its allocation unused, for different reasons:** on Mixtral because the stages peak at different times, on Qwen3-30B and Moonlight mostly because of padding.
-- **To complete Moonlight's row,** its traces need to be in the shared `FlashMoE/traces/` folder, then `./run_model.sh moonlight-16b plots` draws the k=3 and k=12 charts.
+- **To complete Moonlight's row,** its traces need to be in the shared `FlashMoE/traces/` folder, then `scripts/run_model.sh moonlight-16b plots` draws the k=3 and k=12 charts.
 
 ## The baseline and how it compares with the paper's
 
-The baseline ([moe_baseline.py](../../FlashMoE/moe_baseline.py)) is a plain expert-parallel MoE layer in PyTorch, on the same
+The baseline ([moe_baseline.py](../../FlashMoE/bench/moe_baseline.py)) is a plain expert-parallel MoE layer in PyTorch, on the same
 GPUs, shapes, tokens and routing as FlashMoE:
 
 1. **Dispatch:** each GPU copies its routed tokens into fixed slots of EC rows per expert (`index_copy`), then one NCCL all-to-all sends every slot to the GPU that owns that expert.
@@ -297,7 +297,7 @@ Timing is unaffected either way: FlashMoE does the same work.
 
 ## How to add results
 
-1. Run the model with [run_model.sh](../../FlashMoE/run_model.sh) (see [FLASHMOE_SETUP.md](../../notes/FLASHMOE_SETUP.md), section 3). CSVs land in `FlashMoE/results/`, traces in `FlashMoE/traces/`.
+1. Run the model with [run_model.sh](../../FlashMoE/scripts/run_model.sh) (see [FLASHMOE_SETUP.md](../../notes/FLASHMOE_SETUP.md), section 3). CSVs land in `FlashMoE/results/`, traces in `FlashMoE/traces/`.
 2. Add a row to **Models and status** and **Base configuration**, and a row to each experiment table you have.
 3. Use FlashMoE ÷ baseline time for ratios, medians or means over repeats, and percentages of the whole allocation for memory, so rows stay comparable.
 4. Update the opening paragraph if the new model changes the overall picture.

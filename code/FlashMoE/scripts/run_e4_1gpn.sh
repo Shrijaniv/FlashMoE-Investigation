@@ -9,10 +9,15 @@
 # the job carries on, except that a failed 2-node --check skips the other FlashMoE 2-node runs.
 # Results: results/E4_1gpn_mixtral-8x7b.csv (FlashMoE, has nodes and gpus columns),
 #          results/E4_1gpn_baseline_{1node,2node}.csv (non-fused baseline, which has no nodes column).
-source "${SLURM_SUBMIT_DIR:-$(dirname "$(readlink -f "$0")")}/../flashmoe-env.sh"  # before set -u: it reads variables that may be unset
+# Locate code/FlashMoE (sbatch runs a copy of this script, so fall back to the submit directory) and work from there
+FM_ROOT=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+while [ "$FM_ROOT" != / ] && [ ! -f "$FM_ROOT/bench/moe_harness.py" ]; do FM_ROOT=$(dirname "$FM_ROOT"); done
+[ -f "$FM_ROOT/bench/moe_harness.py" ] || FM_ROOT=${SLURM_SUBMIT_DIR:?run this from code/FlashMoE}
+cd "$FM_ROOT" || exit 1
+export PYTHONPATH="$FM_ROOT:$FM_ROOT/bench:$FM_ROOT/postprocess:$FM_ROOT/plots${PYTHONPATH:+:$PYTHONPATH}"
+source "$FM_ROOT/../flashmoe-env.sh"  # before set -u: it reads variables that may be unset
 set -u
 command -v torchrun > /dev/null || { echo "torchrun not found: set FLASHMOE_ENV to your conda env name"; exit 1; }
-cd "${SLURM_SUBMIT_DIR:-$(dirname "$(readlink -f "$0")")}" || exit 1
 
 MODEL=${MODEL:-mixtral-8x7b}
 OUT=results/E4_1gpn_${MODEL}.csv
@@ -61,7 +66,7 @@ two_nodes() { # 1 GPU on each node, Slingshot between them. env VAR=... settings
 # ONLY_REMOTE=1 runs just the FlashMoE 2-node steps, for when the rest already ran
 local_step() { [ "${ONLY_REMOTE:-0}" = 1 ] || step "$@"; }
 
-harness=(moe_harness.py --model "$MODEL" --exp E4_1gpn --out "$OUT")
+harness=(bench/moe_harness.py --model "$MODEL" --exp E4_1gpn --out "$OUT")
 
 # 1. Correctness across nodes. NVSHMEM_DEBUG=INFO logs transport setup, and the fault handler prints
 #    the Python stack if it segfaults again.
@@ -77,25 +82,25 @@ fi
 # 2. The main comparison at S=1024: same 2 GPUs, NVLink vs. Slingshot, FlashMoE vs. baseline.
 local_step "FlashMoE 1-node S=1024" one_node "${harness[@]}" --tokens-per-rank 1024
 [ $remote_ok -eq 1 ] && step "FlashMoE 2-node S=1024" two_nodes "${nvshmem_remote[@]}" "${harness[@]}" --tokens-per-rank 1024
-local_step "baseline 1-node S=1024" one_node moe_baseline.py --model "$MODEL" --tokens-per-rank 1024 \
+local_step "baseline 1-node S=1024" one_node bench/moe_baseline.py --model "$MODEL" --tokens-per-rank 1024 \
   --out results/E4_1gpn_baseline_1node.csv
 # NCCL_DEBUG=INFO shows which network NCCL used: look for "NET/OFI" (good) or "NET/Socket" (TCP fallback)
 local_step "baseline 2-node S=1024" two_nodes "${nccl_remote[@]}" NCCL_DEBUG=INFO NCCL_DEBUG_SUBSYS=INIT,NET \
-  moe_baseline.py --model "$MODEL" --tokens-per-rank 1024 --out results/E4_1gpn_baseline_2node.csv
+  bench/moe_baseline.py --model "$MODEL" --tokens-per-rank 1024 --out results/E4_1gpn_baseline_2node.csv
 
 # 3. Larger S, where more bytes cross the link.
 local_step "FlashMoE 1-node S=4096" one_node "${harness[@]}" --tokens-per-rank 4096
 [ $remote_ok -eq 1 ] && step "FlashMoE 2-node S=4096" two_nodes "${nvshmem_remote[@]}" "${harness[@]}" --tokens-per-rank 4096
-local_step "baseline 1-node S=4096" one_node moe_baseline.py --model "$MODEL" --tokens-per-rank 4096 \
+local_step "baseline 1-node S=4096" one_node bench/moe_baseline.py --model "$MODEL" --tokens-per-rank 4096 \
   --out results/E4_1gpn_baseline_1node.csv
 local_step "baseline 2-node S=4096" two_nodes "${nccl_remote[@]}" \
-  moe_baseline.py --model "$MODEL" --tokens-per-rank 4096 --out results/E4_1gpn_baseline_2node.csv
+  bench/moe_baseline.py --model "$MODEL" --tokens-per-rank 4096 --out results/E4_1gpn_baseline_2node.csv
 
 # 4. Optional: one 2-node trace. The timeline code was only reasoned through for NVLink, so check it.
 if [ "${TRACE:-0}" = 1 ] && [ $remote_ok -eq 1 ]; then
   dir=traces/${MODEL}_S1024_uniform_default_kmodel_2node1gpn
   step "FlashMoE 2-node trace S=1024" two_nodes "${nvshmem_remote[@]}" \
     "${harness[@]}" --tokens-per-rank 1024 --trace "$dir" \
-    && for f in "$dir"/rank*.npz; do python moe_timeline.py "$f" || echo "FAILED: timeline $f"; done
+    && for f in "$dir"/rank*.npz; do python postprocess/moe_timeline.py "$f" || echo "FAILED: timeline $f"; done
 fi
 echo "E4 one-GPU-per-node job finished. Check above for FAILED lines."

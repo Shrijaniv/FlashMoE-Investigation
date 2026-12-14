@@ -10,6 +10,9 @@ scenario table for baseline times. Writes to ../results_all_models_files/charts/
   tiles_B_ratio.png     FlashMoE ÷ baseline before (128-row tiles) and after (tile = EC)
   why_C_limits.png      what still limits FlashMoE: Mixtral's GEMM speed, Qwen3-235B's weight re-reads
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import csv
 import statistics as st
 import sys
@@ -23,7 +26,7 @@ import numpy as np
 
 from moe_plot_padding import SURFACE, INK, INK_2, GRID, FLASH, BASE, WIN_F, WIN_B, MODEL_COLOR, NAME, SHAPES, style
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
 SCEN = HERE.parent / "experiments/five-model-comparison/scenario_data.csv"
 GPUS = 4
 HBM = 1.555e12  # A100 40 GB HBM2 bytes/s

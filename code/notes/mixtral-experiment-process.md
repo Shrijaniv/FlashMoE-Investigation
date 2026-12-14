@@ -58,7 +58,7 @@ We started with 5 models and narrowed to Mixtral-8x7B because of the poster dead
 
 ## 3. The harness
 
-`FlashMoE/moe_harness.py` runs one configuration per process:
+`FlashMoE/bench/moe_harness.py` runs one configuration per process:
 
 1. Starts NVSHMEM with a big enough symmetric heap.
 2. Allocates FlashMoE's buffers.
@@ -116,7 +116,7 @@ Each experiment ran as one interactive job on a 40 GB node. The interactive queu
 
 ```bash
 setsid nohup salloc --nodes 1 --qos interactive --time 01:00:00 --constraint "gpu&hbm40g" --gpus 4 --account m4999 \
-  --job-name=flashmoe-E2 srun --nodes=1 --ntasks=1 --gpus=4 ./run_mixtral_sweep.sh E2 \
+  --job-name=flashmoe-E2 srun --nodes=1 --ntasks=1 --gpus=4 scripts/legacy/run_mixtral_sweep.sh E2 \
   > traces/interactive_E2.log 2>&1 < /dev/null &
 ```
 
@@ -175,7 +175,7 @@ We recomputed every table from the raw CSVs and traces. Most numbers matched. Th
 
 ## 11. The non-fused baseline
 
-Everything above measures FlashMoE alone. To compare it with a normal MoE, `FlashMoE/moe_baseline.py` runs the same single layer from separate steps: NCCL all-to-all, cuBLAS expert GEMMs, NCCL all-to-all back, then a weighted sum. Running the whole Mixtral model wouldn't be fair, because attention and other layers would be mixed into the timing.
+Everything above measures FlashMoE alone. To compare it with a normal MoE, `FlashMoE/bench/moe_baseline.py` runs the same single layer from separate steps: NCCL all-to-all, cuBLAS expert GEMMs, NCCL all-to-all back, then a weighted sum. Running the whole Mixtral model wouldn't be fair, because attention and other layers would be mixed into the timing.
 
 To keep the comparison fair:
 

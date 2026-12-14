@@ -8,4 +8,4 @@ Sweeps 512, 1,024, 2,048, and 4,096 tokens per GPU at fixed top-k. Allocation gr
 - [E2 4096 tokens](../five-model-comparison/scenarios/E2_4096_tokens.png)
 - [E2 512 tokens](../five-model-comparison/scenarios/E2_512_tokens.png)
 
-[Benchmark driver](../../FlashMoE/moe_harness.py) · [Baseline driver](../../FlashMoE/moe_baseline.py) · [Model sweep launcher](../../FlashMoE/run_model.sh)
+[Benchmark driver](../../FlashMoE/bench/moe_harness.py) · [Baseline driver](../../FlashMoE/bench/moe_baseline.py) · [Model sweep launcher](../../FlashMoE/scripts/run_model.sh)

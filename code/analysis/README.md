@@ -50,10 +50,10 @@ The Moonlight shared-expert staging helper expects to run from a disposable copy
 
 The Moonlight command uses the raw-sweep directory in the full reproduction archive. The padded-tile command works directly with this compact submission.
 ```sh
-PYTHONPATH=FlashMoE \
+PYTHONPATH=FlashMoE/postprocess:FlashMoE/plots \
   python experiments/moonlight/routed/plotting/plot_moonlight.py \
   experiments/moonlight/raw-sweep moonlight-redrawn
-python FlashMoE/moe_plot_padding.py \
+python FlashMoE/plots/moe_plot_padding.py \
   experiments/five-model-comparison/scenario_data.csv padding-redrawn
 ```
 

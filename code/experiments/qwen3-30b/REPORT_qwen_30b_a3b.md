@@ -1,6 +1,6 @@
 # FlashMoE on Qwen3-30B-A3B: results
 
-One MoE layer at Qwen3-30B-A3B shapes on one Perlmutter node (4× A100 40 GB, NVLink). Run on 2026-12-04 with `FlashMoE/run_model.sh qwen3-30b` for the correctness check, E1, E2, E3 and E5. Every timed configuration ran 50 times for FlashMoE and 50 times for the non-fused baseline, with one trace per configuration. Weights and tokens are random. E4 (multi-node) wasn't run; see `E4_MULTINODE_HANDOFF.md`.
+One MoE layer at Qwen3-30B-A3B shapes on one Perlmutter node (4× A100 40 GB, NVLink). Run on 2026-12-04 with `FlashMoE/scripts/run_model.sh qwen3-30b` for the correctness check, E1, E2, E3 and E5. Every timed configuration ran 50 times for FlashMoE and 50 times for the non-fused baseline, with one trace per configuration. Weights and tokens are random. E4 (multi-node) wasn't run; see `E4_MULTINODE_HANDOFF.md`.
 
 **Main results**
 

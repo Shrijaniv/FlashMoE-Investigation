@@ -2,7 +2,7 @@
 
 As of 2026-11-22. FlashMoE can't run across nodes on our setup. It segfaults while NVSHMEM starts its network transport, before any FlashMoE kernel runs. NVSHMEM's own C test program crashes the same way, so the fault is in the NVSHMEM 3.4.5 CUDA 13 package we use on Slingshot, not in FlashMoE. Everything on one node works.
 
-**What's needed:** an NVSHMEM build whose libfabric transport works on Slingshot (cxi provider) with CUDA 13. Then rerun `FlashMoE/run_e4_1gpn.sh`.
+**What's needed:** an NVSHMEM build whose libfabric transport works on Slingshot (cxi provider) with CUDA 13. Then rerun `FlashMoE/scripts/run_e4_1gpn.sh`.
 
 ## Setup
 
@@ -47,12 +47,12 @@ The bootstrap itself works: the UID handshake between the two nodes completes (`
 
 ## Diagnosis
 
-`FlashMoE/run_e4_diag.sh` ran three tests on 2 nodes with 1 GPU each, with both libfabric versions. The log confirms which libfabric each node loaded.
+`FlashMoE/scripts/run_e4_diag.sh` ran three tests on 2 nodes with 1 GPU each, with both libfabric versions. The log confirms which libfabric each node loaded.
 
 | Test | What runs | libfabric 2.3.1 | libfabric 1.20.1 |
 |---|---|---|---|
 | T1 | NVSHMEM's own `perftest/device/pt-to-pt/shmem_put_latency`, PMI2 start, no Python | segfault | segfault |
-| T2 | `nvshmem.core` init from Python via mpi4py, no torch, no FlashMoE (`FlashMoE/nvshmem_init_test.py`) | segfault | segfault |
+| T2 | `nvshmem.core` init from Python via mpi4py, no torch, no FlashMoE (`FlashMoE/bench/nvshmem_init_test.py`) | segfault | segfault |
 | T3 | `quickstart.py` launched as in FlashMoE's README Slingshot recipe (srun, mpi4py, no torchrun) | segfault | segfault |
 
 T1 rules out FlashMoE, torch, Python and the launcher. **Likely cause:** NVIDIA's redist was built against a generic libfabric (its build info says `LIBFABRIC_HOME=/data/tmp/libfabric_install`), and its libfabric transport crashes with HPE's cxi provider. NERSC builds NVSHMEM itself for this reason, but its module (nvshmem/3.2.5) is CUDA 12.9 and older than the 3.4.5 FlashMoE expects.
@@ -60,7 +60,7 @@ T1 rules out FlashMoE, torch, Python and the launcher. **Likely cause:** NVIDIA'
 ## Suggested next steps
 
 1. **Build NVSHMEM 3.4.5 from source** against `/opt/cray/libfabric/2.3.1` with CUDA 13.2 (`NVSHMEM_LIBFABRIC_SUPPORT=1`, `LIBFABRIC_HOME=/opt/cray/libfabric/2.3.1`, MPI/PMI support as needed). This compiles on a login node, no GPU time.
-2. **Retest T1 first** with the new build: `salloc -N 2 --gpus-per-node=2 -C "gpu&hbm40g" -A m4999 -q interactive -t 00:30:00 bash FlashMoE/run_e4_diag.sh` after pointing `NVS` in the script at the new build.
+2. **Retest T1 first** with the new build: `salloc -N 2 --gpus-per-node=2 -C "gpu&hbm40g" -A m4999 -q interactive -t 00:30:00 bash FlashMoE/scripts/run_e4_diag.sh` after pointing `NVS` in the script at the new build.
 3. **Point FlashMoE at the new build.** `flashmoe-env.sh` sets `NVSHMEM_LIB_HOME`, `CMAKE_PREFIX_PATH` and `LD_LIBRARY_PATH` from `NVS`; the JIT links against those. The Python side uses the pip `nvshmem.core` wheel, whose host library must match, so check which `libnvshmem_host.so` actually loads (T2 tests that path).
 4. **Then run E4:** `ONLY_REMOTE=1` mode of `run_e4_1gpn.sh` for just the FlashMoE 2-node runs (the rest already ran).
 5. **If the build doesn't fix it,** asking the FlashMoE authors is reasonable: their README reports multi-node results on libfabric over Slingshot 11. The team should decide that, since it's public.
@@ -77,7 +77,7 @@ Launch from a login node; both scripts send every GPU command through `srun`:
 
 ```bash
 cd code/FlashMoE
-FLASHMOE_ENV=<env> salloc -N 2 --gpus-per-node=2 -C "gpu&hbm40g" -A m4999 -q interactive -t 00:30:00 bash run_e4_1gpn.sh
+FLASHMOE_ENV=<env> salloc -N 2 --gpus-per-node=2 -C "gpu&hbm40g" -A m4999 -q interactive -t 00:30:00 bash scripts/run_e4_1gpn.sh
 ```
 
 **Pitfalls:**

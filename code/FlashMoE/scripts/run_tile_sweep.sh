@@ -3,7 +3,7 @@
 # mostly padding? Times the same configs at several tile heights (FLASHMOE_TILE_M), after checking each
 # tile against the reference. Leaves run_model.sh and its results untouched.
 #
-#   ./run_tile_sweep.sh MODEL            e.g. qwen3-30b, moonlight-16b, qwen3-235b, mixtral-8x22b
+#   scripts/run_tile_sweep.sh MODEL            e.g. qwen3-30b, moonlight-16b, qwen3-235b, mixtral-8x22b
 #
 # Settings (environment):
 #   TILES="default 64 32"        tile heights to try (auto = smallest tile >= EC; it repeats one of these); default = FlashMoE's own choice (128 at S >= 128)
@@ -20,12 +20,17 @@
 #
 # Launch:
 #   salloc -N 1 --gpus=4 -C "gpu&hbm40g" -A m4999 -q interactive -t 01:00:00 \
-#     srun -N 1 -n 1 --gpus-per-node=4 ./run_tile_sweep.sh qwen3-30b
+#     srun -N 1 -n 1 --gpus-per-node=4 scripts/run_tile_sweep.sh qwen3-30b
+# Locate code/FlashMoE (sbatch runs a copy of this script, so fall back to the submit directory) and work from there
+FM_ROOT=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+while [ "$FM_ROOT" != / ] && [ ! -f "$FM_ROOT/bench/moe_harness.py" ]; do FM_ROOT=$(dirname "$FM_ROOT"); done
+[ -f "$FM_ROOT/bench/moe_harness.py" ] || FM_ROOT=${SLURM_SUBMIT_DIR:?run this from code/FlashMoE}
+cd "$FM_ROOT" || exit 1
+export PYTHONPATH="$FM_ROOT:$FM_ROOT/bench:$FM_ROOT/postprocess:$FM_ROOT/plots${PYTHONPATH:+:$PYTHONPATH}"
 set -o pipefail
-MODEL=${1:?usage: ./run_tile_sweep.sh MODEL}
-cd "$(dirname "$0")"
+MODEL=${1:?usage: scripts/run_tile_sweep.sh MODEL}
 export FLASHMOE_ENV=${FLASHMOE_ENV:-final}  # your conda env; the shared env script defaults to "flashmoe"
-source "${SLURM_SUBMIT_DIR:-$(dirname "$(readlink -f "$0")")}/../flashmoe-env.sh"
+source "$FM_ROOT/../flashmoe-env.sh"
 export FLASHMOE_CACHE_DIR=${FLASHMOE_CACHE_DIR:-$PSCRATCH/flashmoe_kernels}
 set -u
 command -v torchrun > /dev/null || { echo "torchrun not found: set FLASHMOE_ENV to your conda env name"; exit 1; }
@@ -52,7 +57,7 @@ find "$FLASHMOE_CACHE_DIR" -maxdepth 2 -name .build.lock -mmin +30 -print -delet
 out=results/tile_${MODEL}.csv
 tmp=$(mktemp -d)
 
-harness() { timeout "${RUN_TIMEOUT:-900}" torchrun --nproc_per_node="$GPUS" moe_harness.py --model "$MODEL" "$@"; }
+harness() { timeout "${RUN_TIMEOUT:-900}" torchrun --nproc_per_node="$GPUS" bench/moe_harness.py --model "$MODEL" "$@"; }
 
 for t in $TILES; do
   if [ "$t" = default ]; then unset FLASHMOE_TILE_M; else export FLASHMOE_TILE_M=$t; fi

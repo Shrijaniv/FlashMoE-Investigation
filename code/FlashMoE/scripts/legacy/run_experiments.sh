@@ -1,9 +1,15 @@
 #!/bin/bash
 # Run one experiment from ../EXPERIMENT_PLAN.md for one model, inside a GPU allocation.
-#   ./run_experiments.sh E1 mixtral-8x7b
+#   scripts/legacy/run_experiments.sh E1 mixtral-8x7b
 # E1, E2, E3 and E5 need 1 node. E4 needs a 2-node allocation (it runs both node counts).
 # A failed configuration is reported and the sweep carries on. Results: results/<exp>_<model>.csv
-source "${SLURM_SUBMIT_DIR:-$(dirname "$(readlink -f "$0")")}/../flashmoe-env.sh"  # before set -u: it reads variables that may be unset
+# Locate code/FlashMoE (sbatch runs a copy of this script, so fall back to the submit directory) and work from there
+FM_ROOT=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+while [ "$FM_ROOT" != / ] && [ ! -f "$FM_ROOT/bench/moe_harness.py" ]; do FM_ROOT=$(dirname "$FM_ROOT"); done
+[ -f "$FM_ROOT/bench/moe_harness.py" ] || FM_ROOT=${SLURM_SUBMIT_DIR:?run this from code/FlashMoE}
+cd "$FM_ROOT" || exit 1
+export PYTHONPATH="$FM_ROOT:$FM_ROOT/bench:$FM_ROOT/postprocess:$FM_ROOT/plots${PYTHONPATH:+:$PYTHONPATH}"
+source "$FM_ROOT/../flashmoe-env.sh"  # before set -u: it reads variables that may be unset
 set -u
 command -v torchrun > /dev/null || { echo "torchrun not found: set FLASHMOE_ENV to your conda env name"; exit 1; }
 EXP=${1:?usage: run_experiments.sh E1|E2|E3|E4|E5 MODEL}
@@ -12,14 +18,13 @@ OUT=results/${EXP}_${MODEL}.csv
 GPUS_PER_NODE=4
 TOTAL_TOKENS=4096
 
-cd "$(dirname "$(readlink -f "$0")")" || exit 1
 
 run() { # run NODES harness-args...
   local nodes=$1; shift
   echo "== $EXP nodes=$nodes $*"
   if [ "$nodes" -eq 1 ]; then
     timeout "${RUN_TIMEOUT:-1200}" torchrun --nnodes=1 --nproc_per_node=$GPUS_PER_NODE \
-      moe_harness.py --model "$MODEL" --exp "$EXP" --out "$OUT" "$@"
+      bench/moe_harness.py --model "$MODEL" --exp "$EXP" --out "$OUT" "$@"
   else
     # Remote transport settings are untested so far (see plan, E4).
     local head
@@ -28,7 +33,7 @@ run() { # run NODES harness-args...
     timeout "${RUN_TIMEOUT:-1200}" srun --nodes="$nodes" --ntasks-per-node=1 --gpus-per-node=$GPUS_PER_NODE \
       torchrun --nnodes="$nodes" --nproc_per_node=$GPUS_PER_NODE \
       --rdzv_backend=c10d --rdzv_id="$SLURM_JOB_ID" --rdzv_endpoint="$head:29500" \
-      moe_harness.py --model "$MODEL" --exp "$EXP" --out "$OUT" "$@"
+      bench/moe_harness.py --model "$MODEL" --exp "$EXP" --out "$OUT" "$@"
   fi
   [ $? -eq 0 ] || echo "FAILED: $EXP nodes=$nodes $*"
 }

@@ -13,6 +13,9 @@ weight values. Routing is set through the router weights (see build_router).
 live at any one instant. Live memory over time needs the in-kernel timelines (plan step 2).
 """
 
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import argparse
 import csv
 import json

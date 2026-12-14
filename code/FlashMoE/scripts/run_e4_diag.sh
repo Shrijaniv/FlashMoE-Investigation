@@ -7,9 +7,14 @@
 #   T2  nvshmem.core from Python with mpi4py, no torch: does the Python binding's init work?
 #   T3  quickstart.py launched as in the README's tested Slingshot recipe (srun, mpi4py, no torchrun)
 # Each test runs with the default Cray libfabric 2.3.1 and with NERSC's 1.20.1.
-source "${SLURM_SUBMIT_DIR:-$(dirname "$(readlink -f "$0")")}/../flashmoe-env.sh"  # before set -u: it reads variables that may be unset
+# Locate code/FlashMoE (sbatch runs a copy of this script, so fall back to the submit directory) and work from there
+FM_ROOT=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+while [ "$FM_ROOT" != / ] && [ ! -f "$FM_ROOT/bench/moe_harness.py" ]; do FM_ROOT=$(dirname "$FM_ROOT"); done
+[ -f "$FM_ROOT/bench/moe_harness.py" ] || FM_ROOT=${SLURM_SUBMIT_DIR:?run this from code/FlashMoE}
+cd "$FM_ROOT" || exit 1
+export PYTHONPATH="$FM_ROOT:$FM_ROOT/bench:$FM_ROOT/postprocess:$FM_ROOT/plots${PYTHONPATH:+:$PYTHONPATH}"
+source "$FM_ROOT/../flashmoe-env.sh"  # before set -u: it reads variables that may be unset
 set -u
-cd "${SLURM_SUBMIT_DIR:-$(dirname "$(readlink -f "$0")")}" || exit 1
 NVS=${NVS:-/global/cfs/cdirs/m4999/team12/libnvshmem-linux-x86_64-3.4.5_cuda13-archive}
 LF_OLD=/global/common/software/nersc9/libfabric/1.20.1/lib64
 common=(NVSHMEM_REMOTE_TRANSPORT=libfabric NVSHMEM_LIBFABRIC_PROVIDER=cxi FI_CXI_OPTIMIZED_MRS=0
@@ -31,7 +36,7 @@ for lf in default 1.20.1; do
   echo "== T1 libfabric=$lf exit $?"
 
   echo "== T2 libfabric=$lf: nvshmem.core init from Python, no torch"
-  on2 180 "${envs[@]}" python nvshmem_init_test.py
+  on2 180 "${envs[@]}" python bench/nvshmem_init_test.py
   echo "== T2 libfabric=$lf exit $?"
 
   echo "== T3 libfabric=$lf: quickstart.py, README launch (Llama-4-Scout shapes, E=16, k=1)"

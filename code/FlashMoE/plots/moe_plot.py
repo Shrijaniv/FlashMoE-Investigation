@@ -9,6 +9,9 @@ at that GPU's own first event, because GPU clocks aren't synchronized.
   live_memory_stacked.png  live MiB per buffer, stacked, averaged over short time bins
   live_memory.png          each buffer's live share of its own allocation, as lines
 """
+import sys as _sys, pathlib as _pathlib  # make bench/, postprocess/, plots/ and the patched flashmoe/ importable
+_FM = _pathlib.Path(__file__).resolve().parents[1]
+_sys.path[:0] = [str(_FM)] + [str(_FM / _d) for _d in ("bench", "postprocess", "plots")]
 import json
 import math
 import sys
