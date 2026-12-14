@@ -1,6 +1,6 @@
 # Team 12 | Investigating Memory and Performance in FlashMoE
 
-[Poster](../poster.pdf) by Harsh Desai, Madur Malliah, Shrijani Vemulapally, Allen Vinoy and Sai Vamsi Allada.
+[Poster](poster.pdf) by Harsh Desai, Madur Malliah, Shrijani Vemulapally, Allen Vinoy and Sai Vamsi Allada.
 
 **Research question.** When does fusing a mixture-of-experts layer into one persistent megakernel help or hurt inference speed and memory use, and which properties of the model and workload decide the outcome?
 
@@ -10,7 +10,7 @@ We answer it with [FlashMoE](https://github.com/osayamenja/FlashMoE), which runs
 
 ## Summary of findings
 
-These follow the [poster comparison summary](experiments/five-model-comparison/RESULTS_SUMMARY.md) and the [cross-model report](experiments/five-model-comparison/RESULTS_ALL_MODELS.md).
+These follow the [poster comparison summary](code/experiments/five-model-comparison/RESULTS_SUMMARY.md) and the [cross-model report](code/experiments/five-model-comparison/RESULTS_ALL_MODELS.md).
 
 **Two findings held across the comparison.**
 - FlashMoE reserved substantially more workspace than it used at any instant.
@@ -28,37 +28,37 @@ The speed ranking varied even between models with the same expert count and top-
   - Dispatch, staging and combine peak at different times.
 - **The cost of no-drop capacity (E3).** With heavy skew and default capacity, about 35–46% of assignments were dropped. No-drop brought drops to zero, increased the reserved workspace 4× (Mixtral) to 8× (Moonlight, Qwen), and multiplied FlashMoE runtime by 1.30–2.06×.
 - **Padded tiles explain the small-expert losses.** Moonlight and Qwen3-30B lose only when each expert slot is less than 40% of a 128-row tile.
-- **Follow-up: matching FlashMoE's tile to the slot fixes that.** With [adaptive tiles](experiments/adaptive-tiles/README.md), Qwen3-30B wins every setting tested and FlashMoE allocates up to 4× less. Qwen3-235B and Mixtral still lose, as the cross-model report explains:
+- **Follow-up: matching FlashMoE's tile to the slot fixes that.** With [adaptive tiles](code/experiments/adaptive-tiles/README.md), Qwen3-30B wins every setting tested and FlashMoE allocates up to 4× less. Qwen3-235B and Mixtral still lose, as the cross-model report explains:
   - Qwen3-235B is limited by re-reading expert weights once per source GPU.
   - Mixtral is limited by cuBLAS's faster large GEMMs.
 
-Full tables, charts and caveats are in the [cross-model report](experiments/five-model-comparison/RESULTS_ALL_MODELS.md). Poster-figure data is in the [comparison summary](experiments/five-model-comparison/RESULTS_SUMMARY.md).
+Full tables, charts and caveats are in the [cross-model report](code/experiments/five-model-comparison/RESULTS_ALL_MODELS.md). Poster-figure data is in the [comparison summary](code/experiments/five-model-comparison/RESULTS_SUMMARY.md).
 
 ## How to navigate
 
-The main benchmark, baseline and analysis code can be browsed directly. Two archives hold the rest; extract both from this directory to restore their original relative paths:
-- The [additional source archive](additional-source.tar.gz) contains the FlashMoE snapshot the harness tests need (`experiment_harness/vendor/FlashMoE`) and the files from the Moonlight scratch checkout that differ from `FlashMoE/`.
-- The [measurement archive](measurement-csvs.tar.gz) contains the original result CSVs for all five models, in the layout `analysis/plot_scenarios.py --team-root` expects.
+The main benchmark, baseline and analysis code in `code/` can be browsed directly. Two archives hold the rest; extract both inside `code/` to restore their original relative paths:
+- The [additional source archive](code/additional-source.tar.gz) contains the FlashMoE snapshot the harness tests need (`experiment_harness/vendor/FlashMoE`) and the files from the Moonlight scratch checkout that differ from `FlashMoE/`.
+- The [measurement archive](code/measurement-csvs.tar.gz) contains the original result CSVs for all five models, in the layout `analysis/plot_scenarios.py --team-root` expects.
 
-This folder includes result summaries, charts and two example traces (`FlashMoE/traces/`). All other per-rank traces are in the team's full reproduction archive.
+`code/` includes result summaries, charts and two example traces (`code/FlashMoE/traces/`). All other per-rank traces are in the team's full reproduction archive.
 
-- **[Five-model comparison](experiments/five-model-comparison/README.md):** links the poster to the 55 model–scenario results and the E1–E5 charts. The [cross-model report](experiments/five-model-comparison/RESULTS_ALL_MODELS.md) adds the padded-tile analysis, adaptive tiles, the comparison with the paper and threats to validity.
-- **[Adaptive tiles](experiments/adaptive-tiles/README.md):** follow-up experiment, code and data.
-- **[Moonlight routed sweep](experiments/moonlight/routed/full/moonlight-results.md):** timing and trace summaries, a pilot with correctness checks, and plots for all 11 settings. The [shared-expert study](experiments/moonlight/shared/shared-62554364/moonlight-shared-results.md) measures the extra branch separately.
-- **Mixtral-8×7B:** the [E1–E5 sweep report](experiments/mixtral-8x7b/report_mixtral-8x7b.md) and the detailed [early experiment report](experiments/mixtral-8x7b/report_mixtral-7B.md). The [run notes](notes/mixtral-experiment-process.md) record the method and corrections behind it.
-- **[Mixtral-8×22B report](experiments/mixtral-8x22b/report_mixtral-8x22b.md)** (50 repeats).
-- **[Qwen3-30B report](experiments/qwen3-30b/REPORT_qwen_30b_a3b.md)** (50 repeats).
-- **Code:** [FlashMoE](FlashMoE/README.md) has the CUDA implementation and Python bindings (with our patches), plus our scripts:
+- **[Five-model comparison](code/experiments/five-model-comparison/README.md):** links the poster to the 55 model–scenario results and the E1–E5 charts. The [cross-model report](code/experiments/five-model-comparison/RESULTS_ALL_MODELS.md) adds the padded-tile analysis, adaptive tiles, the comparison with the paper and threats to validity.
+- **[Adaptive tiles](code/experiments/adaptive-tiles/README.md):** follow-up experiment, code and data.
+- **[Moonlight routed sweep](code/experiments/moonlight/routed/full/moonlight-results.md):** timing and trace summaries, a pilot with correctness checks, and plots for all 11 settings. The [shared-expert study](code/experiments/moonlight/shared/shared-62554364/moonlight-shared-results.md) measures the extra branch separately.
+- **Mixtral-8×7B:** the [E1–E5 sweep report](code/experiments/mixtral-8x7b/report_mixtral-8x7b.md) and the detailed [early experiment report](code/experiments/mixtral-8x7b/report_mixtral-7B.md). The [run notes](code/notes/mixtral-experiment-process.md) record the method and corrections behind it.
+- **[Mixtral-8×22B report](code/experiments/mixtral-8x22b/report_mixtral-8x22b.md)** (50 repeats).
+- **[Qwen3-30B report](code/experiments/qwen3-30b/REPORT_qwen_30b_a3b.md)** (50 repeats).
+- **Code:** [FlashMoE](code/FlashMoE/README.md) has the CUDA implementation and Python bindings (with our patches), plus our scripts:
   - `moe_harness.py`: one FlashMoE configuration, with timing, memory, traces and checks
   - `moe_baseline.py`: the non-fused baseline
   - `run_model.sh`: E1–E5 for any model
   - `run_tile_sweep.sh`: adaptive tiles
   - `moe_*.py`: analysis and charts
-- **[Experiment harness](experiment_harness/README.md):** an independent, configuration-driven harness with cluster launch, native instrumentation, trace conversion and CPU tests.
+- **[Experiment harness](code/experiment_harness/README.md):** an independent, configuration-driven harness with cluster launch, native instrumentation, trace conversion and CPU tests.
 - **Notes:**
-  - [Setup and running](notes/FLASHMOE_SETUP.md): environment, build, every launcher, gotchas
-  - [Methods](notes/METHODS.md): models, E1–E5, harness, memory layout, routing control, tracing
-  - [Reproduction guide](analysis/README.md): redraw the comparisons from the included results and check the harness
+  - [Setup and running](code/notes/FLASHMOE_SETUP.md): environment, build, every launcher, gotchas
+  - [Methods](code/notes/METHODS.md): models, E1–E5, harness, memory layout, routing control, tracing
+  - [Reproduction guide](code/analysis/README.md): redraw the comparisons from the included results and check the harness
 
 ### Quick start (Perlmutter, 4× A100 40 GB)
 
@@ -85,7 +85,7 @@ The kernel traces mark when dispatch inputs arrive, expert intermediates are pro
 
 ## Experiments and observations (poster)
 
-Open the individual guides for [E1](experiments/e1-live-memory/README.md), [E2](experiments/e2-token-scaling/README.md), [E3](experiments/e3-routing-capacity/README.md), [E4](experiments/e4-node-placement/README.md), and [E5](experiments/e5-top-k/README.md).
+Open the individual guides for [E1](code/experiments/e1-live-memory/README.md), [E2](code/experiments/e2-token-scaling/README.md), [E3](code/experiments/e3-routing-capacity/README.md), [E4](code/experiments/e4-node-placement/README.md), and [E5](code/experiments/e5-top-k/README.md).
 
 - **E1, live workspace.** The base case uses 1,024 tokens per GPU, native routed top-k, uniform routing, and default capacity. Peak live workspace was about 49–51% of the reservation for Mixtral, 18% for Moonlight, and 11–12% for the Qwen shapes. Poster Figures 5 and 6 show the different lifetimes of dispatch, staging, and combine.
 - **E2, token scaling.** Increasing tokens increases attempted assignments. FlashMoE reserves whole 128-row tiles per source–expert slot, so allocation increases in steps. A workload can grow within the same allocation step.
@@ -97,13 +97,13 @@ FlashMoE led in nine of 11 settings each for Moonlight and Qwen3-30B. Both Mixtr
 
 In poster Figure 1, the ratio is baseline time divided by FlashMoE time. Figures 3 and 4 use the reciprocal. Figure 2’s runtime multiplier instead compares no-drop and default for the *same* implementation.
 
-- **Follow-up, adaptive tiles.** This is an opt-in tile height, `FLASHMOE_TILE_M`, that matches the tile to the slot. On Qwen3-30B it turned the top-4 and 512-token losses (1.25–1.26×) into wins (0.90–0.91×), and improved the base case from 0.89 to 0.73. Qwen3-235B improved by 21–29% but still loses. See the [adaptive-tiles guide](experiments/adaptive-tiles/README.md).
+- **Follow-up, adaptive tiles.** This is an opt-in tile height, `FLASHMOE_TILE_M`, that matches the tile to the slot. On Qwen3-30B it turned the top-4 and 512-token losses (1.25–1.26×) into wins (0.90–0.91×), and improved the base case from 0.89 to 0.73. Qwen3-235B improved by 21–29% but still loses. See the [adaptive-tiles guide](code/experiments/adaptive-tiles/README.md).
 
 ## Model and experiment guides
 
-- [Mixtral-8×7B](experiments/mixtral-8x7b/README.md) and [Mixtral-8×22B](experiments/mixtral-8x22b/README.md)
-- [Moonlight-16B](experiments/moonlight/README.md), [Qwen3-30B](experiments/qwen3-30b/README.md), and [Qwen3-235B](experiments/qwen3-235b/README.md)
-- [Adaptive tiles](experiments/adaptive-tiles/README.md), the [allocator replay study](experiments/allocator-study/allocator_study.md), and the [extended cross-model report](experiments/five-model-comparison/RESULTS_ALL_MODELS.md)
+- [Mixtral-8×7B](code/experiments/mixtral-8x7b/README.md) and [Mixtral-8×22B](code/experiments/mixtral-8x22b/README.md)
+- [Moonlight-16B](code/experiments/moonlight/README.md), [Qwen3-30B](code/experiments/qwen3-30b/README.md), and [Qwen3-235B](code/experiments/qwen3-235b/README.md)
+- [Adaptive tiles](code/experiments/adaptive-tiles/README.md), the [allocator replay study](code/experiments/allocator-study/allocator_study.md), and the [extended cross-model report](code/experiments/five-model-comparison/RESULTS_ALL_MODELS.md)
 
 ## Limitations
 
@@ -115,6 +115,6 @@ In poster Figure 1, the ratio is baseline time divided by FlashMoE time. Figures
 
 ## Credits
 
-- FlashMoE by Osayamen Jonathan Aimuyo et al. See its [README](FlashMoE/README.md), [license](FlashMoE/LICENSE) and [citation](FlashMoE/CITATION.cff).
+- FlashMoE by Osayamen Jonathan Aimuyo et al. See its [README](code/FlashMoE/README.md), [license](code/FlashMoE/LICENSE) and [citation](code/FlashMoE/CITATION.cff).
 - [sm-profiler](https://github.com/leepoly/sm-profiler), vendored in `experiment_harness/vendor/sm-profiler/`, records the in-kernel events.
 - Runs used NERSC Perlmutter (project m4999).

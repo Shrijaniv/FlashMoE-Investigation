@@ -1,6 +1,6 @@
 # Five-model comparison
 
-[Results summary](RESULTS_SUMMARY.md) explains the findings. [Scenario data](scenario_data.csv) contains all 55 model–setting rows. Dimensions and experiment definitions are in the [project README](../../README.md).
+[Results summary](RESULTS_SUMMARY.md) explains the findings. [Scenario data](scenario_data.csv) contains all 55 model–setting rows. Dimensions and experiment definitions are in the [project README](../../../README.md).
 
 - [E1 · Reserved and live memory](experiments/E1_live_workspace.png) compares the base case across models.
 - [E2 · Token-count scaling](experiments/E2_scaling.png) shows runtime and workspace across token counts.
