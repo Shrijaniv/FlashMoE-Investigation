@@ -113,16 +113,6 @@ In poster Figure 1, the ratio is baseline time divided by FlashMoE time. Figures
 - Moonlight runs its routed experts with softmax routing. Its shared experts are measured separately.
 - Repeats per configuration vary: Mixtral-8x7B has 1 seed, Moonlight 20, and Mixtral-8x22B and Qwen3-30B 50. The Qwen3-235B E1–E5 runs are archived but not written up.
 
-## Team
-
-| Member | Main contributions |
-|---|---|
-| Shrijani Vemulapally | FlashMoE setup on Perlmutter, harness and tracing, baseline, Mixtral-8×22B and the early Mixtral-8×7B study, allocator study, multi-node attempt, adaptive tiles, cross-model report |
-| Madur Malliah | Mixtral-8×7B E1–E5 sweep and report |
-| Harsh Desai | Qwen3-30B E1–E5 and report |
-| Allen Vinoy | Qwen3-235B E1–E5 runs |
-| Sai Vamsi Allada | Moonlight-16B (routed and shared experts), five-model comparison |
-
 ## Credits
 
 - FlashMoE by Osayamen Jonathan Aimuyo et al. See its [README](FlashMoE/README.md), [license](FlashMoE/LICENSE) and [citation](FlashMoE/CITATION.cff).
